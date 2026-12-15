@@ -9,6 +9,12 @@ from xml.etree import ElementTree
 ROOT = Path(__file__).resolve().parents[1]
 EXTENSION_DIR = ROOT / "extension"
 OUTPUT = ROOT / "dist" / "lm-studio-chat.vsix"
+# Repository-root documents bundled into the package: (source, asset type).
+ROOT_DOCUMENTS = (
+    ("README.md", "Microsoft.VisualStudio.Services.Content.Details"),
+    ("CHANGELOG.md", "Microsoft.VisualStudio.Services.Content.Changelog"),
+    ("LICENSE", "Microsoft.VisualStudio.Services.Content.License"),
+)
 VSIX_NAMESPACE = "http://schemas.microsoft.com/developer/vsx-schema/2011"
 CONTENT_TYPES_NAMESPACE = "http://schemas.openxmlformats.org/package/2006/content-types"
 
@@ -39,6 +45,16 @@ def build_manifest(package: dict[str, object]) -> bytes:
     ElementTree.SubElement(metadata, f"{{{VSIX_NAMESPACE}}}Description").text = str(
         package["description"]
     )
+    keywords = package.get("keywords")
+    if isinstance(keywords, list):
+        ElementTree.SubElement(metadata, f"{{{VSIX_NAMESPACE}}}Tags").text = ",".join(
+            str(keyword) for keyword in keywords
+        )
+    categories = package.get("categories")
+    if isinstance(categories, list):
+        ElementTree.SubElement(metadata, f"{{{VSIX_NAMESPACE}}}Categories").text = ",".join(
+            str(category) for category in categories
+        )
     properties = ElementTree.SubElement(metadata, f"{{{VSIX_NAMESPACE}}}Properties")
     ElementTree.SubElement(
         properties,
@@ -56,6 +72,24 @@ def build_manifest(package: dict[str, object]) -> bytes:
             "Value": "extension/package.json",
         },
     )
+    repository = package.get("repository")
+    if isinstance(repository, dict) and isinstance(repository.get("url"), str):
+        for property_id in (
+            "Microsoft.VisualStudio.Services.Links.Source",
+            "Microsoft.VisualStudio.Services.Links.GitHub",
+        ):
+            ElementTree.SubElement(
+                properties,
+                f"{{{VSIX_NAMESPACE}}}Property",
+                {"Id": property_id, "Value": repository["url"]},
+            )
+    if isinstance(package.get("license"), str):
+        ElementTree.SubElement(metadata, f"{{{VSIX_NAMESPACE}}}License").text = (
+            "extension/LICENSE.txt"
+        )
+    icon = package.get("icon")
+    if isinstance(icon, str):
+        ElementTree.SubElement(metadata, f"{{{VSIX_NAMESPACE}}}Icon").text = f"extension/{icon}"
     installation = ElementTree.SubElement(
         manifest, f"{{{VSIX_NAMESPACE}}}Installation"
     )
@@ -75,7 +109,33 @@ def build_manifest(package: dict[str, object]) -> bytes:
             "Addressable": "true",
         },
     )
+    if isinstance(icon, str):
+        ElementTree.SubElement(
+            assets,
+            f"{{{VSIX_NAMESPACE}}}Asset",
+            {
+                "Type": "Microsoft.VisualStudio.Services.Icons.Default",
+                "Path": f"extension/{icon}",
+                "Addressable": "true",
+            },
+        )
+    for source, asset_type in ROOT_DOCUMENTS:
+        if (ROOT / source).is_file():
+            ElementTree.SubElement(
+                assets,
+                f"{{{VSIX_NAMESPACE}}}Asset",
+                {
+                    "Type": asset_type,
+                    "Path": f"extension/{bundled_name(source)}",
+                    "Addressable": "true",
+                },
+            )
     return ElementTree.tostring(manifest, encoding="utf-8", xml_declaration=True)
+
+
+def bundled_name(source: str) -> str:
+    """Name of a root document inside the package (LICENSE gets a .txt suffix)."""
+    return "LICENSE.txt" if source == "LICENSE" else source
 
 
 def build_content_types() -> bytes:
@@ -86,6 +146,9 @@ def build_content_types() -> bytes:
         ("json", "application/json"),
         ("js", "application/javascript"),
         ("xml", "text/xml"),
+        ("png", "image/png"),
+        ("md", "text/markdown"),
+        ("txt", "text/plain"),
     ):
         ElementTree.SubElement(
             content_types,
@@ -129,6 +192,15 @@ def main() -> None:
         archive.writestr("manifest.json", json.dumps(metadata, indent=2))
         archive.write(package_path, "extension/package.json")
         archive.write(extension_path, "extension/extension.js")
+        icon = package.get("icon")
+        if isinstance(icon, str):
+            icon_path = EXTENSION_DIR / icon
+            if not icon_path.is_file():
+                raise FileNotFoundError(f"Missing extension icon: {icon_path}")
+            archive.write(icon_path, f"extension/{icon}")
+        for source, _ in ROOT_DOCUMENTS:
+            if (ROOT / source).is_file():
+                archive.write(ROOT / source, f"extension/{bundled_name(source)}")
 
     print(f"Created {OUTPUT.relative_to(ROOT)}")
 

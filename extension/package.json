@@ -4,12 +4,38 @@
   "description": "Use local LM Studio models in VS Code Chat and Agent Mode.",
   "version": "0.1.0",
   "publisher": "local-lmstudio-chat",
+  "license": "MIT",
+  "icon": "icon.png",
+  "galleryBanner": {
+    "color": "#312E81",
+    "theme": "dark"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/exclipsee/lmstudio-vscode-chat.git"
+  },
+  "bugs": {
+    "url": "https://github.com/exclipsee/lmstudio-vscode-chat/issues"
+  },
+  "homepage": "https://github.com/exclipsee/lmstudio-vscode-chat#readme",
   "engines": {
     "vscode": "^1.104.0"
   },
   "categories": [
     "AI",
     "Chat"
+  ],
+  "keywords": [
+    "lm studio",
+    "lmstudio",
+    "local llm",
+    "offline",
+    "ollama",
+    "copilot",
+    "agent",
+    "chat",
+    "language model",
+    "byok"
   ],
   "main": "./extension.js",
   "contributes": {
