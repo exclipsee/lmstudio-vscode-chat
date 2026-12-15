@@ -1,10 +1,10 @@
 """Animated terminal maze: watch a maze get carved, then solved.
 
 Run it:
-    python3 maze.py                 # fill the terminal
-    python3 maze.py -W 20 -H 10     # a small maze
-    python3 maze.py --seed 42       # the same maze every time
-    python3 maze.py --instant       # skip the animation
+    python3 playground/maze.py                 # fill the terminal
+    python3 playground/maze.py -W 20 -H 10     # a small maze
+    python3 playground/maze.py --seed 42       # the same maze every time
+    python3 playground/maze.py --instant       # skip the animation
 
 Concepts on display:
     - Depth-first search with an explicit stack (maze generation)
